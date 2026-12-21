@@ -34,6 +34,12 @@ const SPECIALITIES = [
   'Urology', 'ENT', 'Anesthesiology', 'Emergency Medicine'
 ];
 
+const OPERATION_TYPES = [
+  { value: 'surgical', label: 'Surgical' },
+  { value: 'medical', label: 'Medical' },
+  { value: 'operation', label: 'Operation' },
+];
+
 const UserRegistrationForm: React.FC<UserRegistrationFormProps> = ({ open, onClose, onSuccess }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -48,6 +54,8 @@ const UserRegistrationForm: React.FC<UserRegistrationFormProps> = ({ open, onClo
     phone_number: '',
     email: '',
     speciality: '',
+    medical_status: '',
+    operation_type: '',
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -66,7 +74,9 @@ const UserRegistrationForm: React.FC<UserRegistrationFormProps> = ({ open, onClo
       // Validate required fields
       if (!formData.username || !formData.password || !formData.role || !formData.name ||
           !formData.birthday || !formData.id_card_number || !formData.address ||
-          !formData.phone_number || !formData.email) {
+          !formData.phone_number || !formData.email ||
+          ((formData.role === 'doctor' || formData.role === 'staff') && !formData.speciality) ||
+          (formData.role === 'patient' && (!formData.medical_status || !formData.operation_type))) {
         setError('Please fill in all required fields');
         setLoading(false);
         return;
@@ -89,6 +99,10 @@ const UserRegistrationForm: React.FC<UserRegistrationFormProps> = ({ open, onClo
       if ((formData.role === 'doctor' || formData.role === 'staff') && formData.speciality) {
         userData.speciality = formData.speciality;
       }
+      if (formData.role === 'patient') {
+        userData.medical_status = formData.medical_status;
+        userData.operation_type = formData.operation_type;
+      }
 
       await userService.registerUser(userData);
       
@@ -104,6 +118,8 @@ const UserRegistrationForm: React.FC<UserRegistrationFormProps> = ({ open, onClo
         phone_number: '',
         email: '',
         speciality: '',
+        medical_status: '',
+        operation_type: '',
       });
       
       onSuccess();
@@ -258,6 +274,7 @@ const UserRegistrationForm: React.FC<UserRegistrationFormProps> = ({ open, onClo
             {(formData.role === 'doctor' || formData.role === 'staff') && (
               <Grid item xs={12}>
                 <TextField
+                  required
                   select
                   fullWidth
                   label="Speciality"
@@ -274,6 +291,40 @@ const UserRegistrationForm: React.FC<UserRegistrationFormProps> = ({ open, onClo
                   ))}
                 </TextField>
               </Grid>
+            )}
+
+            {formData.role === 'patient' && (
+              <>
+                <Grid item xs={12} sm={6}>
+                  <TextField
+                    required
+                    fullWidth
+                    label="Medical Status"
+                    name="medical_status"
+                    value={formData.medical_status}
+                    onChange={handleChange}
+                    disabled={loading}
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <TextField
+                    required
+                    select
+                    fullWidth
+                    label="Operation Type"
+                    name="operation_type"
+                    value={formData.operation_type}
+                    onChange={handleChange}
+                    disabled={loading}
+                  >
+                    {OPERATION_TYPES.map((option) => (
+                      <MenuItem key={option.value} value={option.value}>
+                        {option.label}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </Grid>
+              </>
             )}
           </Grid>
         </DialogContent>
