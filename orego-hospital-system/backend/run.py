@@ -1,4 +1,8 @@
 from dotenv import load_dotenv
+
+# Load environment variables before importing the app config.
+load_dotenv()
+
 from app import create_app, db
 from app.models.user import User
 from app.models.hospital import Hospital
@@ -6,9 +10,6 @@ from app.models.resource import Resource
 from app.models.booking import Booking, BookingResource
 from app.models.notification import Notification
 from app.models.discharge import Discharge
-
-# Load environment variables
-load_dotenv()
 
 app = create_app()
 

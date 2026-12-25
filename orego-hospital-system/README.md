@@ -43,88 +43,113 @@
 
 ---
 
-## 🚀 HOW TO START NOW:
+## 🚀 WINDOWS SETUP AND STARTUP
 
-### Step 1: Setup Database
+Run commands from PowerShell. The repository root is the folder containing
+`README.md`, `backend`, and `frontend`.
 
-Open PowerShell as Administrator:
+### Prerequisites
+
+- PostgreSQL installed and running locally.
+- Python 3.12 and Node.js/npm installed.
+- The repository's existing `backend/migrations` directory. Do not run
+  `flask db init` or create a new migration for a normal setup.
+
+### First-time setup
+
+#### 1. Create the local PostgreSQL database
+
+Start the PostgreSQL service from Windows Services if it is stopped. Then, from
+PowerShell, create the database once:
 
 ```powershell
-# Start PostgreSQL service (if not running)
-# Then create database
-psql -U postgres
-CREATE DATABASE orego_hospital;
-\q
+psql -U postgres -h localhost -c "CREATE DATABASE orego_hospital;"
 ```
 
-### Step 2: Setup Backend
+If `orego_hospital` already exists, do not create it again.
 
-```powershell
-# Navigate to backend
-cd D:\ogero.lk_try\orego-hospital-system\backend
+#### 2. Configure and prepare the backend
 
-# Activate virtual environment
-.\venv\Scripts\Activate
+Keep your database credentials in `backend/.env`; do not paste or commit them.
+The `DATABASE_URL` value must point to the database created above, for example:
 
-# Install dependencies
-pip install -r requirements.txt
-
-# Initialize database
-flask db init
-flask db migrate -m "Initial migration"
-flask db upgrade
-
-# Start backend server
-python run.py
+```text
+DATABASE_URL=postgresql://<database-user>:<database-password>@localhost:5432/orego_hospital
+CORS_ORIGINS=http://localhost:3000
 ```
 
-Backend should now run on: **http://localhost:5000**
+Replace the placeholders with your PostgreSQL username and password. If the
+password contains URL-reserved characters, URL-encode them. Do not overwrite
+other working values in your existing `.env`.
 
-### Step 3: Create Admin User
-
-Open another PowerShell and run:
+From the repository root:
 
 ```powershell
-psql -U postgres -d orego_hospital
-
-# Then paste this SQL:
-INSERT INTO users (
-  id, username, password_hash, role, name, birthday, 
-  id_card_number, address, phone_number, email, is_active
-) VALUES (
-  gen_random_uuid(),
-  'admin',
-  '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewY5jtI9tZFqE3fK',
-  'admin',
-  'System Administrator',
-  '1990-01-01',
-  '123456789V',
-  'Hospital Address',
-  '0771234567',
-  'admin@hospital.com',
-  true
-);
+Set-Location .\backend
+if (-not (Test-Path .\venv\Scripts\python.exe)) { py -3.12 -m venv venv }
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+.\venv\Scripts\python.exe -m flask --app run db upgrade
 ```
 
-**Login Credentials:**
-- Username: `admin`
-- Password: `admin123`
+`db upgrade` creates or updates the schema using the migrations already in the
+repository. If it reports a connection error, check that PostgreSQL is running
+and `DATABASE_URL` has the correct credentials, host, port, and database name.
 
-### Step 4: Setup Frontend
-
-Open NEW PowerShell window:
+#### 3. Create local demo accounts (once)
 
 ```powershell
-cd D:\ogero.lk_try\orego-hospital-system\fronteend
+.\venv\Scripts\python.exe create_admin.py
+.\venv\Scripts\python.exe create_test_users.py
+```
 
-# Install dependencies
+These scripts create accounts only when they do not already exist; they do not
+reset existing passwords. Demo logins are `admin` / `admin123`, `doctor1` /
+`doctor123`, `nurse1` / `nurse123`, `patient1` / `patient123`, and `staff1` /
+`staff123`. Use these only for local development, not a deployed system.
+
+#### 4. Install frontend dependencies (once)
+
+Open a second PowerShell window at the repository root:
+
+```powershell
+Set-Location .\frontend
 npm install
+```
 
-# Start frontend
+### Start the system again
+
+Each time you want to run the system, start PostgreSQL if it is not already
+running, then open two PowerShell windows at the repository root.
+
+**Terminal 1 — backend:**
+
+```powershell
+Set-Location .\backend
+.\venv\Scripts\python.exe run.py
+```
+
+The backend runs at **http://localhost:5000**.
+
+**Terminal 2 — frontend:**
+
+```powershell
+Set-Location .\frontend
 npm start
 ```
 
-Frontend should open automatically at: **http://localhost:3000**
+Open **http://localhost:3000**. In local development, the frontend's `/api`
+requests use the proxy configured in `frontend/package.json`; do not set
+`REACT_APP_API_URL` to a separate backend URL. This avoids browser CORS errors.
+You do not need to recreate the database, rerun migrations, or recreate demo
+accounts on each startup.
+
+### VS Code TypeScript version
+
+This frontend uses the TypeScript version supported by `react-scripts` 5.0.1.
+If VS Code asks which TypeScript version to use, choose **Use Workspace
+Version**. You can choose it later with **TypeScript: Select TypeScript
+Version** from the Command Palette. The workspace setting points VS Code at the
+frontend's installed TypeScript package.
 
 ---
 
@@ -143,7 +168,7 @@ orego-hospital-system/
 │   ├── .env                   ✅ Configuration
 │   └── run.py                 ✅ Main entry point
 │
-└── fronteend/                  ⚠️ 70% COMPLETE
+└── frontend/                   ⚠️ 70% COMPLETE
     ├── src/
     │   ├── types/             ✅ TypeScript interfaces
     │   ├── services/          ✅ API service files
